@@ -88,6 +88,7 @@ public final class LinkParser {
         p.headerType = get(q, "headerType", "");
         p.mode = get(q, "mode", "");
         p.flow = get(q, "flow", "");
+        if ("vless".equals(protocol)) p.method = get(q, "encryption", "none");
         p.sni = get(q, "sni", get(q, "peer", ""));
         p.alpn = get(q, "alpn", "");
         p.fingerprint = get(q, "fp", "");

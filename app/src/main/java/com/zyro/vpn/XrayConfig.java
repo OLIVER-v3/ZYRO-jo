@@ -53,22 +53,16 @@ public final class XrayConfig {
     }
 
     private static JSONObject proxy(Profile p) throws JSONException {
-        JSONObject server = new JSONObject().put("address", p.address).put("port", p.port);
-        JSONObject settings = new JSONObject();
-        if ("vless".equals(p.protocol) || "vmess".equals(p.protocol)) {
-            JSONObject user = new JSONObject().put("id", p.secret);
-            if ("vless".equals(p.protocol)) {
-                user.put("encryption", "none");
-                if (!p.flow.isEmpty()) user.put("flow", p.flow);
-            } else {
-                user.put("security", p.method.isEmpty() ? "auto" : p.method);
-            }
-            server.put("users", new JSONArray().put(user));
-            settings.put("vnext", new JSONArray().put(server));
+        // Flat settings: Xray 26 removed the old "vnext" and "servers" lists.
+        JSONObject settings = new JSONObject().put("address", p.address).put("port", p.port);
+        if ("vless".equals(p.protocol)) {
+            settings.put("id", p.secret).put("encryption", p.method.isEmpty() ? "none" : p.method);
+            if (!p.flow.isEmpty()) settings.put("flow", p.flow);
+        } else if ("vmess".equals(p.protocol)) {
+            settings.put("id", p.secret).put("security", p.method.isEmpty() ? "auto" : p.method);
         } else {
-            server.put("password", p.secret);
-            if ("shadowsocks".equals(p.protocol)) server.put("method", p.method);
-            settings.put("servers", new JSONArray().put(server));
+            settings.put("password", p.secret);
+            if ("shadowsocks".equals(p.protocol)) settings.put("method", p.method);
         }
         return new JSONObject()
                 .put("tag", "proxy")
