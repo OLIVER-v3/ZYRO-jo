@@ -4,9 +4,9 @@
     <string name="home">ទំព័រដើម</string>
     <string name="configs">ការកំណត់រចនា</string>
     <string name="settings">ការកំណត់</string>
-    <string name="connected">បានភ្ជាប់ ចុចដើម្បីពិនិត្យការភ្ជាប់</string>
+    <string name="connected">បានភ្ជាប់</string>
     <string name="connecting">កំពុងភ្ជាប់…</string>
-    <string name="disconnected">មិនទាន់ភ្ជាប់</string>
+    <string name="disconnected">មិនទាន់បានភ្ជាប់</string>
     <string name="disconnect">ផ្ដាច់</string>
     <string name="download">ទាញយក៖</string>
     <string name="upload">ផ្ទុកឡើង៖</string>
