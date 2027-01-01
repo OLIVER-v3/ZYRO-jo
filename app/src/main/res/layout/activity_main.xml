@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:fitsSystemWindows="true">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
-        <FrameLayout android:id="@+id/page_home" android:layout_width="match_parent"
-            android:layout_height="match_parent">
-            <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
-                android:layout_marginBottom="92dp">
+        <ScrollView android:id="@+id/page_home" android:layout_width="match_parent" android:layout_height="match_parent">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -79,17 +77,6 @@
                 </LinearLayout>
             </ScrollView>
 
-            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="84dp"
-                android:layout_gravity="bottom" android:background="@drawable/bg_panel" android:gravity="center_vertical"
-                android:paddingStart="24dp" android:paddingEnd="130dp" android:maxLines="3" android:ellipsize="end"
-                android:textColor="@color/text" android:textSize="14sp" />
-            <ImageView android:id="@+id/power" android:layout_width="88dp" android:layout_height="88dp"
-                android:layout_gravity="bottom|end" android:layout_marginEnd="24dp" android:layout_marginBottom="36dp"
-                android:padding="25dp" android:src="@drawable/ic_power" android:tint="@color/text"
-                android:background="@drawable/bg_power" android:clickable="true" android:focusable="true"
-                android:contentDescription="ZYRO VPN" />
-        </FrameLayout>
-
         <LinearLayout android:id="@+id/page_configs" android:layout_width="match_parent"
             android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
@@ -112,7 +99,7 @@
             <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center" android:padding="32dp" android:text="@string/no_config"
                 android:textColor="@color/muted" />
-            <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent"
+            <ListView android:id="@+id/list" android:paddingBottom="56dp" android:clipToPadding="false" android:layout_width="match_parent" android:layout_height="match_parent"
                 android:divider="@android:color/transparent" android:dividerHeight="10dp" />
         </LinearLayout>
 
@@ -131,7 +118,12 @@
     </FrameLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@color/card" android:baselineAligned="false">
+        android:layout_margin="8dp" android:orientation="vertical" android:background="@drawable/bg_dock">
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="64dp"
+            android:gravity="center_vertical" android:paddingStart="24dp" android:paddingEnd="128dp"
+            android:maxLines="3" android:ellipsize="end" android:textColor="@color/text" android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="66dp"
+        android:gravity="center_vertical" android:baselineAligned="false">
         <LinearLayout android:id="@+id/nav_home" style="@style/NavItem">
             <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_home"
                 android:tint="@color/nav" android:contentDescription="@null" />
@@ -154,4 +146,9 @@
                 android:textColor="@color/nav" />
         </LinearLayout>
     </LinearLayout>
+    </LinearLayout>
 </LinearLayout>
+    <com.zyro.vpn.PowerButton android:id="@+id/power" android:layout_width="104dp" android:layout_height="104dp"
+        android:layout_gravity="bottom|end" android:layout_marginEnd="16dp" android:layout_marginBottom="86dp"
+        android:contentDescription="ZYRO VPN" />
+</FrameLayout>

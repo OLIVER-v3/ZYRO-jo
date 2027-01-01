@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             refreshHome();
-            ui.postDelayed(this, 1000);
+            ui.postDelayed(this, 300);
         }
     };
 
@@ -179,7 +180,9 @@ public class MainActivity extends Activity {
             page.setVisibility(i == index ? View.VISIBLE : View.GONE);
             if (i == index) {
                 page.setAlpha(0f);
-                page.animate().alpha(1f).setDuration(180).start();
+                page.setTranslationY(12 * getResources().getDisplayMetrics().density);
+                page.animate().alpha(1f).translationY(0f).setDuration(220)
+                        .setInterpolator(new DecelerateInterpolator()).start();
             }
             ViewGroup nav = findViewById(navs[i]);
             for (int j = 0; j < nav.getChildCount(); j++) nav.getChildAt(j).setSelected(i == index);
@@ -208,9 +211,7 @@ public class MainActivity extends Activity {
         if (delay != null) text += "  ⚡ " + delayText(delay);
         ((TextView) findViewById(R.id.status)).setText(text);
 
-        View power = findViewById(R.id.power);
-        power.setActivated(state == ZyroVpnService.ON);
-        power.setEnabled(state != ZyroVpnService.CONNECTING);
+        ((PowerButton) findViewById(R.id.power)).setState(state);
 
         // Xray's own traffic: this app is the only one outside the tunnel.
         boolean on = state == ZyroVpnService.ON;
@@ -296,6 +297,9 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, ZyroVpnService.class).putExtra(ZyroVpnService.EXTRA_SMART, smart);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
         else startService(intent);
+        ZyroVpnService.state = ZyroVpnService.CONNECTING;   // show the spinning ring at once
+        ZyroVpnService.lastError = "";
+        refreshHome();
     }
 
     private void choose(Profile p) {

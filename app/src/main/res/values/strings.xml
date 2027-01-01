@@ -4,7 +4,7 @@
     <string name="home">Home</string>
     <string name="configs">Configs</string>
     <string name="settings">Setting</string>
-    <string name="connected">Connected</string>
+    <string name="connected">Connected, tap to check connection</string>
     <string name="connecting">Connecting…</string>
     <string name="disconnected">Not connected</string>
     <string name="disconnect">Disconnect</string>

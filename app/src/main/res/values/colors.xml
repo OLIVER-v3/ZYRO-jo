@@ -7,4 +7,6 @@
     <color name="text">#F1F5F9</color>
     <color name="muted">#8A96B3</color>
     <color name="logo_bg">#0A0014</color>
+    <color name="power_off">#454D66</color>
+    <color name="power_on">#009ECD</color>
 </resources>
