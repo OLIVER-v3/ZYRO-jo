@@ -8,7 +8,9 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -41,6 +43,9 @@ public class ShareActivity extends Activity {
             return;
         }
         setContentView(R.layout.activity_share);
+        getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        getWindow().setGravity(Gravity.BOTTOM);
+        findViewById(R.id.close).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.share_name)).setText(profile.name);
 
         Switch lock = findViewById(R.id.lock);

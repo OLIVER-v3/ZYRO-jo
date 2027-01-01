@@ -6,9 +6,12 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.TrafficStats;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
+import android.os.SystemClock;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,6 +27,9 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
     static volatile int state = OFF;
     static volatile String activeId = "";
     static volatile String lastError = "";
+    static final String EXTRA_SMART = "smart";
+    /** Set when the tunnel comes up: time and traffic counters of this session. */
+    static volatile long startTime, startRx, startTx;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
@@ -46,11 +52,12 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
         state = CONNECTING;
         lastError = "";
         startForeground(1, notification(getString(R.string.connecting)));
-        worker.execute(this::connect);
+        boolean smart = intent != null ? intent.getBooleanExtra(EXTRA_SMART, Store.smart(this)) : Store.smart(this);
+        worker.execute(() -> connect(smart));
         return START_NOT_STICKY;
     }
 
-    private void connect() {
+    private void connect(boolean smart) {
         shutdownTunnel();          // switching servers
         state = CONNECTING;
         Profile p = null;
@@ -58,6 +65,11 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             p = Store.selected(this);
             if (p == null) throw new IllegalStateException(getString(R.string.no_config));
             Core.init(this);
+            if (smart) {
+                p = SmartConnect.best(this, Store.profiles(this));
+                if (p == null) throw new IllegalStateException(getString(R.string.no_response));
+                Store.select(this, p.id);
+            }
             String config = XrayConfig.forVpn(p);
 
             Builder builder = new Builder()
@@ -79,6 +91,9 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             if (!core.getIsRunning()) throw new IllegalStateException("Xray did not start");
 
             activeId = p.id;
+            startTime = SystemClock.elapsedRealtime();
+            startRx = TrafficStats.getUidRxBytes(Process.myUid());
+            startTx = TrafficStats.getUidTxBytes(Process.myUid());
             state = ON;
             getSystemService(NotificationManager.class).notify(1, notification(p.name));
         } catch (Exception e) {

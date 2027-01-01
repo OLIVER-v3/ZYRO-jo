@@ -3,24 +3,28 @@ package com.zyro.vpn;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.TrafficStats;
+import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -30,21 +34,21 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int REQ_VPN = 1, REQ_NOTIFY = 2, REQ_SCAN = 3;
-    /** Delay per profile id: -2 = testing, -1 = failed. */
-    private static final Map<String, Long> delays = new ConcurrentHashMap<>();
+    private static final Map<String, Long> delays = Core.delays;
     private static final ExecutorService pool = Executors.newFixedThreadPool(3);
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Profile> profiles = new ArrayList<>();
     private final BaseAdapter adapter = new ProfileAdapter();
     private long lastRx, lastTx, lastTime;
+    private String downSpeed = "0.0", upSpeed = "0.0";
     private int tab;
 
     private final Runnable ticker = new Runnable() {
@@ -70,11 +74,27 @@ public class MainActivity extends Activity {
         findViewById(R.id.nav_settings).setOnClickListener(v -> showTab(2));
 
         findViewById(R.id.power).setOnClickListener(v -> toggle());
-        findViewById(R.id.ping).setOnClickListener(v -> {
+        findViewById(R.id.status).setOnClickListener(v -> {
             Profile p = Store.selected(this);
             if (p == null) toast(getString(R.string.no_config));
             else ping(p);
         });
+
+        findViewById(R.id.server_row).setOnClickListener(v -> showTab(1));
+        findViewById(R.id.community).setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/zyro_vpn1")));
+            } catch (ActivityNotFoundException e) {
+                toast("t.me/zyro_vpn1");
+            }
+        });
+        Switch smart = findViewById(R.id.smart);
+        smart.setChecked(Store.smart(this));
+        smart.setOnCheckedChangeListener((button, on) -> Store.setSmart(this, on));
+        findViewById(R.id.smart_info).setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setMessage(R.string.smart_info)
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
 
         ListView list = findViewById(R.id.list);
         list.setEmptyView(findViewById(R.id.empty));
@@ -176,39 +196,54 @@ public class MainActivity extends Activity {
     private void refreshHome() {
         int state = ZyroVpnService.state;
         Profile p = Store.selected(this);
-        String name = p == null ? getString(R.string.no_config) : p.name;
+        ((TextView) findViewById(R.id.server)).setText(p == null ? getString(R.string.no_config) : p.name);
 
-        ((TextView) findViewById(R.id.server)).setText(name);
-        ((TextView) findViewById(R.id.server_info)).setText(p == null ? "" : info(p));
-
-        TextView status = findViewById(R.id.status);
-        if (state == ZyroVpnService.ON) status.setText(R.string.connected);
-        else if (state == ZyroVpnService.CONNECTING) status.setText(R.string.connecting);
-        else if (!ZyroVpnService.lastError.isEmpty()) status.setText(ZyroVpnService.lastError);
-        else status.setText(R.string.disconnected);
+        String text;
+        if (state == ZyroVpnService.ON) text = getString(R.string.connected);
+        else if (state == ZyroVpnService.CONNECTING) {
+            text = getString(Store.smart(this) ? R.string.choosing : R.string.connecting);
+        } else if (!ZyroVpnService.lastError.isEmpty()) text = ZyroVpnService.lastError;
+        else text = getString(R.string.disconnected);
+        Long delay = p == null ? null : delays.get(p.id);
+        if (delay != null) text += "  ⚡ " + delayText(delay);
+        ((TextView) findViewById(R.id.status)).setText(text);
 
         View power = findViewById(R.id.power);
         power.setActivated(state == ZyroVpnService.ON);
         power.setEnabled(state != ZyroVpnService.CONNECTING);
 
-        Long delay = p == null ? null : delays.get(p.id);
-        ((TextView) findViewById(R.id.ping_result)).setText(delayText(delay));
-
         // Xray's own traffic: this app is the only one outside the tunnel.
-        long now = System.currentTimeMillis();
+        boolean on = state == ZyroVpnService.ON;
+        long now = SystemClock.elapsedRealtime();
         long rx = TrafficStats.getUidRxBytes(Process.myUid());
         long tx = TrafficStats.getUidTxBytes(Process.myUid());
         if (lastTime == 0 || now - lastTime >= 900) {
             double seconds = lastTime == 0 ? 0 : (now - lastTime) / 1000.0;
-            boolean measure = state == ZyroVpnService.ON && seconds > 0;
-            double down = measure ? Math.max(0, rx - lastRx) / 1024.0 / seconds : 0;
-            double up = measure ? Math.max(0, tx - lastTx) / 1024.0 / seconds : 0;
-            ((TextView) findViewById(R.id.down)).setText(String.format(java.util.Locale.US, "%.1f KB/s", down));
-            ((TextView) findViewById(R.id.up)).setText(String.format(java.util.Locale.US, "%.1f KB/s", up));
+            boolean measure = on && seconds > 0;
+            downSpeed = speed(measure ? rx - lastRx : 0, seconds);
+            upSpeed = speed(measure ? tx - lastTx : 0, seconds);
             lastRx = rx;
             lastTx = tx;
             lastTime = now;
         }
+        String down = on ? size(rx - ZyroVpnService.startRx) + "  ·  " + downSpeed + " KB/s" : "0 KB";
+        String up = on ? size(tx - ZyroVpnService.startTx) + "  ·  " + upSpeed + " KB/s" : "0 KB";
+        ((TextView) findViewById(R.id.down)).setText(down);
+        ((TextView) findViewById(R.id.up)).setText(up);
+
+        long s = on ? (now - ZyroVpnService.startTime) / 1000 : 0;
+        ((TextView) findViewById(R.id.duration)).setText(
+                on ? String.format(Locale.US, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : "-");
+    }
+
+    private static String speed(long bytes, double seconds) {
+        double kb = seconds > 0 ? Math.max(0, bytes) / 1024.0 / seconds : 0;
+        return String.format(Locale.US, "%.1f", kb);
+    }
+
+    private static String size(long bytes) {
+        double kb = Math.max(0, bytes) / 1024.0;
+        return kb < 1024 ? String.format(Locale.US, "%.0f KB", kb) : String.format(Locale.US, "%.1f MB", kb / 1024);
     }
 
     private String info(Profile p) {
@@ -248,17 +283,17 @@ public class MainActivity extends Activity {
         }
         Intent permission = VpnService.prepare(this);
         if (permission != null) startActivityForResult(permission, REQ_VPN);
-        else startVpn();
+        else startVpn(Store.smart(this));
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
-        if (request == REQ_VPN && result == RESULT_OK) startVpn();
+        if (request == REQ_VPN && result == RESULT_OK) startVpn(Store.smart(this));
         if (request == REQ_SCAN && result == RESULT_OK && data != null) importText(data.getStringExtra("text"));
     }
 
-    private void startVpn() {
-        Intent intent = new Intent(this, ZyroVpnService.class);
+    private void startVpn(boolean smart) {
+        Intent intent = new Intent(this, ZyroVpnService.class).putExtra(ZyroVpnService.EXTRA_SMART, smart);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
         else startService(intent);
     }
@@ -267,7 +302,7 @@ public class MainActivity extends Activity {
         Store.select(this, p.id);
         adapter.notifyDataSetChanged();
         refreshHome();
-        if (ZyroVpnService.state == ZyroVpnService.ON && !p.id.equals(ZyroVpnService.activeId)) startVpn();
+        if (ZyroVpnService.state == ZyroVpnService.ON && !p.id.equals(ZyroVpnService.activeId)) startVpn(false);
     }
 
     private void importClipboard() {

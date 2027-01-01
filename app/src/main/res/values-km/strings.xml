@@ -6,10 +6,10 @@
     <string name="settings">ការកំណត់</string>
     <string name="connected">បានភ្ជាប់</string>
     <string name="connecting">កំពុងភ្ជាប់…</string>
-    <string name="disconnected">ចុចដើម្បីភ្ជាប់</string>
+    <string name="disconnected">មិនទាន់ភ្ជាប់</string>
     <string name="disconnect">ផ្ដាច់</string>
-    <string name="download">ទាញយក</string>
-    <string name="upload">ផ្ទុកឡើង</string>
+    <string name="download">ទាញយក៖</string>
+    <string name="upload">ផ្ទុកឡើង៖</string>
     <string name="test_ping">សាកល្បង Ping</string>
     <string name="ping_all">Ping ទាំងអស់</string>
     <string name="testing">កំពុងសាក…</string>
@@ -43,4 +43,10 @@
     <string name="qr_too_large">ធំពេកសម្រាប់ QR សូមប្រើ link</string>
     <string name="camera_needed">ត្រូវការសិទ្ធិ Camera ដើម្បីស្កេន</string>
     <string name="connect_failed">ភ្ជាប់មិនបាន</string>
+    <string name="community">សហគមន៍</string>
+    <string name="duration">រយៈពេល៖</string>
+    <string name="smart_connect">Smart Connect</string>
+    <string name="smart_info">ពេលបើក ការភ្ជាប់នឹងសាកល្បង server ទាំងអស់ ហើយជ្រើសមួយដែល ping ល្អបំផុត។</string>
+    <string name="choosing">កំពុងរក server ល្អបំផុត…</string>
+    <string name="no_response">គ្មាន server ណាឆ្លើយតបទេ</string>
 </resources>

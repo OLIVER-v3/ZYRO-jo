@@ -49,6 +49,14 @@ public final class Store {
         prefs(c).edit().putString("selected", id).apply();
     }
 
+    public static boolean smart(Context c) {
+        return prefs(c).getBoolean("smart", false);
+    }
+
+    public static void setSmart(Context c, boolean on) {
+        prefs(c).edit().putBoolean("smart", on).apply();
+    }
+
     public static String language(Context c) {
         return prefs(c).getString("lang", "km");
     }
