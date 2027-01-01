@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LIB_VERSION: v26.12.31
-      LIB_SHA256: 682a0b8c5c25c79a9cb983677d00ea4ccde65721bd17d78adc4af76641f3473d
+      LIB_SHA256: bb419960ebfc29fb876b533d8e2f232cb5b85c087bfe52fd22a4a5f57d45f99e
     steps:
       - uses: actions/checkout@v4
 

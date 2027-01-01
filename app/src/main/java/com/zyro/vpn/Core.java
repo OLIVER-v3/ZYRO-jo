@@ -29,7 +29,7 @@ public final class Core {
     static long ping(Context c, Profile p) {
         try {
             init(c);
-            return Libv2ray.measureOutboundDelay(XrayConfig.forPing(p), TEST_URL);
+            return Libv2ray.measureOutboundDelay(XrayConfig.forPing(p), TEST_URL, 10);
         } catch (Exception e) {
             return -1;
         }
