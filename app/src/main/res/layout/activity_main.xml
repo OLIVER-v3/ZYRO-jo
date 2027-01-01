@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true">
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+
+        <ScrollView android:id="@+id/page_home" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:gravity="center_horizontal" android:padding="20dp">
+                <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/logo"
+                    android:contentDescription="@null" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ZYRO VPN" android:textSize="24sp" android:textStyle="bold"
+                    android:textColor="@color/text" android:layout_marginTop="6dp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tagline" android:textColor="@color/muted" />
+
+                <ImageView android:id="@+id/power" android:layout_width="160dp" android:layout_height="160dp"
+                    android:layout_marginTop="28dp" android:padding="46dp" android:src="@drawable/ic_power"
+                    android:tint="@color/text" android:background="@drawable/bg_power"
+                    android:clickable="true" android:focusable="true" android:contentDescription="ZYRO VPN" />
+                <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center"
+                    android:textColor="@color/text" android:textSize="16sp" />
+                <TextView android:id="@+id/server" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp"
+                    android:textColor="@color/accent" android:textSize="18sp" android:gravity="center" />
+                <TextView android:id="@+id/server_info" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/muted" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:baselineAligned="false">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_margin="6dp" android:orientation="vertical" android:gravity="center"
+                    android:padding="14dp" android:background="@drawable/bg_card">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_download"
+                        android:tint="@color/accent" android:contentDescription="@null" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/download" android:textColor="@color/muted" />
+                    <TextView android:id="@+id/down" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0.0 KB/s" android:textColor="@color/text" android:textSize="18sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_margin="6dp" android:orientation="vertical" android:gravity="center"
+                    android:padding="14dp" android:background="@drawable/bg_card">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_upload"
+                        android:tint="@color/accent" android:contentDescription="@null" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/upload" android:textColor="@color/muted" />
+                    <TextView android:id="@+id/up" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0.0 KB/s" android:textColor="@color/text" android:textSize="18sp" android:textStyle="bold" />
+                </LinearLayout>
+                </LinearLayout>
+
+                <TextView android:id="@+id/ping" style="@style/Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:text="@string/test_ping" android:drawableStart="@drawable/ic_ping"
+                    android:drawableTint="@color/accent" />
+                <TextView android:id="@+id/ping_result" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:textColor="@color/ok" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout android:id="@+id/page_configs" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/import_clipboard" style="@style/Button" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/import_clipboard"
+                android:drawableStart="@drawable/ic_clipboard" android:drawableTint="@color/accent" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:layout_marginBottom="12dp">
+                <TextView android:id="@+id/add" style="@style/Button" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp"
+                    android:text="@string/add" />
+                <TextView android:id="@+id/ping_all" style="@style/Button" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/ping_all" />
+            </LinearLayout>
+            <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:padding="32dp" android:text="@string/no_config"
+                android:textColor="@color/muted" />
+            <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:divider="@android:color/transparent" android:dividerHeight="10dp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/page_settings" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language" android:textColor="@color/muted"
+                android:layout_marginBottom="8dp" />
+            <TextView android:id="@+id/lang_km" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:padding="16dp" android:text="ភាសាខ្មែរ" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/lang_en" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:padding="16dp" android:text="English" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/about" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:textColor="@color/muted" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/card" android:baselineAligned="false">
+        <LinearLayout android:id="@+id/nav_home" style="@style/NavItem">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_home"
+                android:tint="@color/nav" android:contentDescription="@null" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/home" android:textSize="12sp"
+                android:textColor="@color/nav" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/nav_configs" style="@style/NavItem">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_configs"
+                android:tint="@color/nav" android:contentDescription="@null" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/configs" android:textSize="12sp"
+                android:textColor="@color/nav" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/nav_settings" style="@style/NavItem">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_settings"
+                android:tint="@color/nav" android:contentDescription="@null" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/settings" android:textSize="12sp"
+                android:textColor="@color/nav" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

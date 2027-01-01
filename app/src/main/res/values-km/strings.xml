@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">អ៊ីនធឺណិតរលូន និងលឿន</string>
+    <string name="home">ទំព័រដើម</string>
+    <string name="configs">ការកំណត់រចនា</string>
+    <string name="settings">ការកំណត់</string>
+    <string name="connected">បានភ្ជាប់</string>
+    <string name="connecting">កំពុងភ្ជាប់…</string>
+    <string name="disconnected">ចុចដើម្បីភ្ជាប់</string>
+    <string name="disconnect">ផ្ដាច់</string>
+    <string name="download">ទាញយក</string>
+    <string name="upload">ផ្ទុកឡើង</string>
+    <string name="test_ping">សាកល្បង Ping</string>
+    <string name="ping_all">Ping ទាំងអស់</string>
+    <string name="testing">កំពុងសាក…</string>
+    <string name="failed">បរាជ័យ</string>
+    <string name="import_clipboard">នាំចូលពី Clipboard</string>
+    <string name="add">បន្ថែម</string>
+    <string name="no_config">មិនទាន់មាន Config ទេ។ សូមនាំចូលជាមុន។</string>
+    <string name="clipboard_empty">Clipboard ទទេ</string>
+    <string name="downloading">កំពុងទាញយក Subscription…</string>
+    <string name="import_failed">រកមិនឃើញ Config ដែលប្រើបាន</string>
+    <string name="imported">បាននាំចូល៖ %1$d</string>
+    <string name="insecure_warning">Xray លែងគាំទ្រ allowInsecure ហើយ</string>
+    <string name="delete_confirm">លុប “%1$s” ឬ?</string>
+    <string name="delete">លុប</string>
+    <string name="cancel">បោះបង់</string>
+    <string name="edit">កែប្រែ</string>
+    <string name="save">រក្សាទុក</string>
+    <string name="name">ឈ្មោះ</string>
+    <string name="address">អាសយដ្ឋាន</string>
+    <string name="invalid">សូមពិនិត្យតម្លៃដែលបានបញ្ចូល</string>
+    <string name="reconnect_hint">ភ្ជាប់ម្ដងទៀតដើម្បីប្រើការកែប្រែ</string>
+    <string name="language">ភាសា</string>
+</resources>

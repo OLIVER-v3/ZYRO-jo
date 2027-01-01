@@ -1,0 +1,337 @@
+package com.zyro.vpn;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.TrafficStats;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+    private static final int REQ_VPN = 1, REQ_NOTIFY = 2;
+    /** Delay per profile id: -2 = testing, -1 = failed. */
+    private static final Map<String, Long> delays = new ConcurrentHashMap<>();
+    private static final ExecutorService pool = Executors.newFixedThreadPool(3);
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Profile> profiles = new ArrayList<>();
+    private final BaseAdapter adapter = new ProfileAdapter();
+    private long lastRx, lastTx, lastTime;
+    private int tab;
+
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            refreshHome();
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Store.localized(base));
+    }
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        setContentView(R.layout.activity_main);
+
+        findViewById(R.id.nav_home).setOnClickListener(v -> showTab(0));
+        findViewById(R.id.nav_configs).setOnClickListener(v -> showTab(1));
+        findViewById(R.id.nav_settings).setOnClickListener(v -> showTab(2));
+
+        findViewById(R.id.power).setOnClickListener(v -> toggle());
+        findViewById(R.id.ping).setOnClickListener(v -> {
+            Profile p = Store.selected(this);
+            if (p == null) toast(getString(R.string.no_config));
+            else ping(p);
+        });
+
+        ListView list = findViewById(R.id.list);
+        list.setEmptyView(findViewById(R.id.empty));
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, view, position, id) -> choose(profiles.get(position)));
+
+        findViewById(R.id.import_clipboard).setOnClickListener(v -> importClipboard());
+        findViewById(R.id.add).setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
+        findViewById(R.id.ping_all).setOnClickListener(v -> {
+            for (Profile p : profiles) ping(p);
+        });
+
+        findViewById(R.id.lang_km).setOnClickListener(v -> setLanguage("km"));
+        findViewById(R.id.lang_en).setOnClickListener(v -> setLanguage("en"));
+        boolean km = "km".equals(Store.language(this));
+        findViewById(R.id.lang_km).setSelected(km);
+        findViewById(R.id.lang_en).setSelected(!km);
+        ((TextView) findViewById(R.id.about)).setText("ZYRO VPN 1.0.0\nXray: " + Core.version(this));
+
+        showTab(saved == null ? 0 : saved.getInt("tab"));
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("tab", tab);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        reload();
+        lastTime = 0;
+        ui.post(ticker);
+    }
+
+    @Override
+    protected void onPause() {
+        ui.removeCallbacks(ticker);
+        super.onPause();
+    }
+
+    private void showTab(int index) {
+        tab = index;
+        int[] pages = {R.id.page_home, R.id.page_configs, R.id.page_settings};
+        int[] navs = {R.id.nav_home, R.id.nav_configs, R.id.nav_settings};
+        for (int i = 0; i < 3; i++) {
+            View page = findViewById(pages[i]);
+            page.setVisibility(i == index ? View.VISIBLE : View.GONE);
+            if (i == index) {
+                page.setAlpha(0f);
+                page.animate().alpha(1f).setDuration(180).start();
+            }
+            ViewGroup nav = findViewById(navs[i]);
+            for (int j = 0; j < nav.getChildCount(); j++) nav.getChildAt(j).setSelected(i == index);
+        }
+    }
+
+    private void reload() {
+        profiles.clear();
+        profiles.addAll(Store.profiles(this));
+        adapter.notifyDataSetChanged();
+        refreshHome();
+    }
+
+    private void refreshHome() {
+        int state = ZyroVpnService.state;
+        Profile p = Store.selected(this);
+        String name = p == null ? getString(R.string.no_config) : p.name;
+
+        ((TextView) findViewById(R.id.server)).setText(name);
+        ((TextView) findViewById(R.id.server_info)).setText(p == null ? "" : p.summary());
+
+        TextView status = findViewById(R.id.status);
+        if (state == ZyroVpnService.ON) status.setText(R.string.connected);
+        else if (state == ZyroVpnService.CONNECTING) status.setText(R.string.connecting);
+        else if (!ZyroVpnService.lastError.isEmpty()) status.setText(ZyroVpnService.lastError);
+        else status.setText(R.string.disconnected);
+
+        View power = findViewById(R.id.power);
+        power.setActivated(state == ZyroVpnService.ON);
+        power.setEnabled(state != ZyroVpnService.CONNECTING);
+
+        Long delay = p == null ? null : delays.get(p.id);
+        ((TextView) findViewById(R.id.ping_result)).setText(delayText(delay));
+
+        // Xray's own traffic: this app is the only one outside the tunnel.
+        long now = System.currentTimeMillis();
+        long rx = TrafficStats.getUidRxBytes(Process.myUid());
+        long tx = TrafficStats.getUidTxBytes(Process.myUid());
+        if (lastTime == 0 || now - lastTime >= 900) {
+            double seconds = lastTime == 0 ? 0 : (now - lastTime) / 1000.0;
+            boolean measure = state == ZyroVpnService.ON && seconds > 0;
+            double down = measure ? Math.max(0, rx - lastRx) / 1024.0 / seconds : 0;
+            double up = measure ? Math.max(0, tx - lastTx) / 1024.0 / seconds : 0;
+            ((TextView) findViewById(R.id.down)).setText(String.format(java.util.Locale.US, "%.1f KB/s", down));
+            ((TextView) findViewById(R.id.up)).setText(String.format(java.util.Locale.US, "%.1f KB/s", up));
+            lastRx = rx;
+            lastTx = tx;
+            lastTime = now;
+        }
+    }
+
+    private String delayText(Long delay) {
+        if (delay == null) return "";
+        if (delay == -2) return getString(R.string.testing);
+        if (delay < 0) return getString(R.string.failed);
+        return delay + " ms";
+    }
+
+    private void ping(Profile p) {
+        delays.put(p.id, -2L);
+        adapter.notifyDataSetChanged();
+        refreshHome();
+        Context app = getApplicationContext();
+        pool.execute(() -> {
+            delays.put(p.id, Core.ping(app, p));
+            ui.post(() -> {
+                adapter.notifyDataSetChanged();
+                refreshHome();
+            });
+        });
+    }
+
+    private void toggle() {
+        if (ZyroVpnService.state != ZyroVpnService.OFF) {
+            startService(new Intent(this, ZyroVpnService.class).setAction(ZyroVpnService.ACTION_STOP));
+            return;
+        }
+        if (Store.selected(this) == null) {
+            showTab(1);
+            toast(getString(R.string.no_config));
+            return;
+        }
+        Intent permission = VpnService.prepare(this);
+        if (permission != null) startActivityForResult(permission, REQ_VPN);
+        else startVpn();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request == REQ_VPN && result == RESULT_OK) startVpn();
+    }
+
+    private void startVpn() {
+        Intent intent = new Intent(this, ZyroVpnService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
+        else startService(intent);
+    }
+
+    private void choose(Profile p) {
+        Store.select(this, p.id);
+        adapter.notifyDataSetChanged();
+        refreshHome();
+        if (ZyroVpnService.state == ZyroVpnService.ON && !p.id.equals(ZyroVpnService.activeId)) startVpn();
+    }
+
+    private void importClipboard() {
+        ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        ClipData clip = clipboard.getPrimaryClip();
+        CharSequence value = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
+        String text = value == null ? "" : value.toString().trim();
+        if (text.isEmpty()) {
+            toast(getString(R.string.clipboard_empty));
+        } else if (text.startsWith("https://")) {
+            toast(getString(R.string.downloading));
+            pool.execute(() -> {
+                String body = download(text);
+                ui.post(() -> add(body));
+            });
+        } else {
+            add(text);
+        }
+    }
+
+    private static String download(String address) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                for (int n; (n = in.read(buffer)) > 0 && out.size() < 2_000_000; ) out.write(buffer, 0, n);
+                return out.toString("UTF-8");
+            }
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void add(String text) {
+        List<Profile> found = LinkParser.parseAll(text);
+        if (found.isEmpty()) {
+            toast(getString(R.string.import_failed));
+            return;
+        }
+        List<Profile> all = Store.profiles(this);
+        all.addAll(found);
+        Store.save(this, all);
+        if (all.size() == found.size()) Store.select(this, found.get(0).id);
+        reload();
+        String message = getString(R.string.imported, found.size());
+        if (text.contains("allowInsecure=1")) message += "\n" + getString(R.string.insecure_warning);
+        toast(message);
+    }
+
+    private void delete(Profile p) {
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.delete_confirm, p.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    if (p.id.equals(ZyroVpnService.activeId)) toggle();
+                    List<Profile> all = Store.profiles(this);
+                    all.removeIf(x -> x.id.equals(p.id));
+                    Store.save(this, all);
+                    reload();
+                })
+                .show();
+    }
+
+    private void setLanguage(String lang) {
+        if (lang.equals(Store.language(this))) return;
+        Store.setLanguage(this, lang);
+        recreate();
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private class ProfileAdapter extends BaseAdapter {
+        @Override public int getCount() { return profiles.size(); }
+        @Override public Object getItem(int position) { return profiles.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override
+        public View getView(int position, View view, ViewGroup parent) {
+            if (view == null) {
+                view = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_profile, parent, false);
+            }
+            Profile p = profiles.get(position);
+            Profile selected = Store.selected(MainActivity.this);
+            view.setActivated(selected != null && selected.id.equals(p.id));
+            ((TextView) view.findViewById(R.id.item_name)).setText(p.name);
+            ((TextView) view.findViewById(R.id.item_info)).setText(p.summary());
+            ((TextView) view.findViewById(R.id.item_ping)).setText(delayText(delays.get(p.id)));
+            ImageView test = view.findViewById(R.id.item_test);
+            test.setOnClickListener(v -> ping(p));
+            view.findViewById(R.id.item_edit).setOnClickListener(v -> startActivity(
+                    new Intent(MainActivity.this, EditActivity.class).putExtra("id", p.id)));
+            view.findViewById(R.id.item_delete).setOnClickListener(v -> delete(p));
+            return view;
+        }
+    }
+}

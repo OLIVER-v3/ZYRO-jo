@@ -1,0 +1,42 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      LIB_VERSION: v26.12.31
+      LIB_SHA256: 682a0b8c5c25c79a9cb983677d00ea4ccde65721bd17d78adc4af76641f3473d
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack ZIP (when only the ZIP was uploaded)
+        run: |
+          if [ ! -f app/build.gradle ]; then unzip -o ZYRO-VPN.zip -x '.github/*'; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Download Xray core
+        run: |
+          mkdir -p app/libs
+          curl -fL -o app/libs/libv2ray.aar \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/$LIB_VERSION/libv2ray.aar"
+          echo "$LIB_SHA256  app/libs/libv2ray.aar" | sha256sum -c -
+
+      - name: Build
+        run: gradle :app:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZYRO-VPN-apk
+          path: app/build/outputs/apk/debug/*.apk
