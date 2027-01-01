@@ -73,16 +73,6 @@ public final class XrayConfig {
 
         JSONObject root = new JSONObject();
         root.put("log", new JSONObject().put("loglevel", "warning"));
-
-        // Resolve domains inside Xray so DNS requests follow the VPN proxy path.
-        // Keep two independent public resolvers as fallback.
-        root.put("dns", new JSONObject()
-                .put("servers", new JSONArray()
-                        .put("1.1.1.1")
-                        .put("9.9.9.9"))
-                .put("queryStrategy", "UseIP")
-                .put("disableCache", false));
-
         root.put("outbounds", new JSONArray()
                 .put(proxy(p))
                 .put(new JSONObject().put("tag", "direct").put("protocol", "freedom")));

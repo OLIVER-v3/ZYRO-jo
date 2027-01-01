@@ -357,7 +357,6 @@ public class MainActivity extends Activity {
         Store.save(this, all);
         if (all.size() == found.size()) Store.select(this, found.get(0).id);
         reload();
-        for (Profile p : found) ping(p);   // show each new config's delay right away
         String message = getString(R.string.imported, found.size());
         if (text.contains("allowInsecure=1")) message += "\n" + getString(R.string.insecure_warning);
         toast(message);
