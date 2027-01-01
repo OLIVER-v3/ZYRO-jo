@@ -49,4 +49,9 @@
     <string name="smart_info">ពេលបើក server ទាំងអស់ដំណើរការជាមួយគ្នា។ រៀងរាល់ 1 នាទី វានឹងសាកល្បង ហើយការភ្ជាប់ថ្មីប្រើ server ដែល ping ល្អបំផុត។</string>
     <string name="choosing">កំពុងរក server ល្អបំផុត…</string>
     <string name="no_response">គ្មាន server ណាឆ្លើយតបទេ</string>
+    <string name="pick_image">រើសរូបថត</string>
+    <string name="no_qr_in_image">រកមិនឃើញ QR ក្នុងរូបនេះទេ</string>
+    <string name="save_qr">រក្សាទុក QR</string>
+    <string name="qr_saved">បានរក្សាទុក QR</string>
+    <string name="qr_save_failed">រក្សាទុក QR មិនបាន</string>
 </resources>

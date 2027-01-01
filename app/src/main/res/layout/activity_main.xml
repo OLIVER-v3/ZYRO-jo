@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+    <com.zyro.vpn.AnimatedBackground android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical">
 
@@ -93,8 +95,10 @@
                 <TextView android:id="@+id/add" style="@style/Button" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp"
                     android:text="@string/add" />
-                <TextView android:id="@+id/ping_all" style="@style/Button" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/ping_all" />
+                <ImageView android:id="@+id/ping_all" android:layout_width="56dp" android:layout_height="match_parent"
+                    android:padding="12dp" android:src="@drawable/ic_ping" android:tint="@color/accent"
+                    android:background="@drawable/bg_card" android:clickable="true" android:focusable="true"
+                    android:contentDescription="@string/ping_all" />
             </LinearLayout>
             <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center" android:padding="32dp" android:text="@string/no_config"

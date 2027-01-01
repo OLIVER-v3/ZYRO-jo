@@ -49,4 +49,9 @@
     <string name="smart_info">When on, all your servers run together. They are tested every 1 minute and new connections use the one with the lowest ping.</string>
     <string name="choosing">Finding the best server…</string>
     <string name="no_response">No server responded</string>
+    <string name="pick_image">Pick a photo</string>
+    <string name="no_qr_in_image">No QR code found in that photo</string>
+    <string name="save_qr">Save QR</string>
+    <string name="qr_saved">QR saved</string>
+    <string name="qr_save_failed">Could not save the QR</string>
 </resources>
