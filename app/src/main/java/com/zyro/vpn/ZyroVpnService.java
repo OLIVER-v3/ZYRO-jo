@@ -84,13 +84,13 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
 
             Builder builder = new Builder()
                     .setSession("ZYRO VPN")
-                    .setMtu(XrayConfig.MTU)
+                    .setMtu(1400)
                     .addAddress("10.10.14.1", 30)
                     .addRoute("0.0.0.0", 0)
                     .addAddress("fd00:10:14::1", 126)
                     .addRoute("::", 0)
                     .addDnsServer("1.1.1.1")
-                    .addDnsServer("8.8.8.8");
+                    .addDnsServer("9.9.9.9");
             // Xray runs in this app, so keeping the app outside the VPN prevents a routing loop.
             builder.addDisallowedApplication(getPackageName());
             tun = builder.establish();
