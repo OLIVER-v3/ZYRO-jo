@@ -10,6 +10,42 @@ public final class XrayConfig {
 
     static final int MTU = 1500;
 
+    static final String PROBE_URL = "https://www.gstatic.com/generate_204";
+
+    /**
+     * Smart Connect: every server is an outbound. Xray tests them each minute and new
+     * connections use the one with the lowest delay, without restarting the VPN.
+     * The first profile is used until the first test has finished.
+     */
+    public static String forSmart(java.util.List<Profile> group, String probeUrl) throws JSONException {
+        JSONObject root = new JSONObject(forVpn(group.get(0)));
+        JSONArray outbounds = new JSONArray();
+        for (int i = 0; i < group.size(); i++) outbounds.put(proxy(group.get(i)).put("tag", "proxy-" + i));
+        outbounds.put(new JSONObject().put("tag", "direct").put("protocol", "freedom"));
+        root.put("outbounds", outbounds);
+
+        root.put("observatory", new JSONObject()
+                .put("subjectSelector", new JSONArray().put("proxy-"))
+                .put("probeUrl", probeUrl)
+                .put("probeInterval", "1m")
+                .put("enableConcurrency", true));
+
+        JSONObject routing = root.getJSONObject("routing");
+        routing.put("balancers", new JSONArray().put(new JSONObject()
+                .put("tag", "auto")
+                .put("selector", new JSONArray().put("proxy-"))
+                .put("strategy", new JSONObject().put("type", "leastPing"))
+                .put("fallbackTag", "proxy-0")));
+        routing.getJSONArray("rules").put(new JSONObject()
+                .put("type", "field").put("network", "tcp,udp").put("balancerTag", "auto"));
+
+        // Per-server counters tell the screen which server is carrying the traffic.
+        root.put("stats", new JSONObject());
+        root.put("policy", new JSONObject().put("system", new JSONObject()
+                .put("statsOutboundUplink", true).put("statsOutboundDownlink", true)));
+        return root.toString();
+    }
+
     /** Full config with the TUN inbound, used by the VPN service. */
     public static String forVpn(Profile p) throws JSONException {
         JSONObject root = base(p);

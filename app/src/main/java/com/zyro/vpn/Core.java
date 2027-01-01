@@ -38,7 +38,8 @@ public final class Core {
             init(c);
             return Libv2ray.measureOutboundDelay(XrayConfig.forPing(p), TEST_URL, timeoutSeconds);
         } catch (Exception e) {
-            return -1;
+            // -3: Xray rejects this config, so it must stay out of the Smart Connect group.
+            return String.valueOf(e.getMessage()).contains("config load error") ? -3 : -1;
         }
     }
 

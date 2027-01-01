@@ -46,7 +46,7 @@
     <string name="community">Community</string>
     <string name="duration">Duration :</string>
     <string name="smart_connect">Smart Connect</string>
-    <string name="smart_info">When on, connecting tests all servers and uses the one with the lowest ping.</string>
+    <string name="smart_info">When on, all your servers run together. They are tested every 1 minute and new connections use the one with the lowest ping.</string>
     <string name="choosing">Finding the best server…</string>
     <string name="no_response">No server responded</string>
 </resources>

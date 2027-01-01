@@ -3,17 +3,20 @@ package com.zyro.vpn;
 import android.content.Context;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/** Tests every server and returns the one with the lowest delay. */
+/** Tests every server and orders them by delay. */
 final class SmartConnect {
     private SmartConnect() {}
 
-    /** Returns null when no server answers. Call off the main thread. */
-    static Profile best(Context c, List<Profile> profiles) throws Exception {
+    static final int GROUP_LIMIT = 30;
+
+    /** All servers, the fastest first and the silent ones last. Call off the main thread. */
+    static List<Profile> rank(Context c, List<Profile> profiles) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(4);
         try {
             List<Future<Long>> results = new ArrayList<>();
@@ -25,18 +28,27 @@ final class SmartConnect {
                     return delay;
                 }));
             }
-            Profile best = null;
-            long lowest = Long.MAX_VALUE;
-            for (int i = 0; i < profiles.size(); i++) {
-                long delay = results.get(i).get();
-                if (delay >= 0 && delay < lowest) {
-                    lowest = delay;
-                    best = profiles.get(i);
-                }
-            }
-            return best;
+            for (Future<Long> result : results) result.get();
+            List<Profile> ranked = new ArrayList<>(profiles);
+            ranked.sort(Comparator.comparingLong(p -> {
+                long delay = Core.delays.get(p.id);
+                return delay >= 0 ? delay : Long.MAX_VALUE;
+            }));
+            return ranked;
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /** Servers that can run side by side: full custom configs and rejected ones are left out. */
+    static List<Profile> group(List<Profile> ranked) {
+        List<Profile> group = new ArrayList<>();
+        for (Profile p : ranked) {
+            Long delay = Core.delays.get(p.id);
+            if (!"custom".equals(p.protocol) && delay != null && delay != -3 && group.size() < GROUP_LIMIT) {
+                group.add(p);
+            }
+        }
+        return group;
     }
 }

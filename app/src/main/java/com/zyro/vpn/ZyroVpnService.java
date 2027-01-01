@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.net.TrafficStats;
 import android.net.VpnService;
 import android.os.Build;
@@ -13,8 +14,11 @@ import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.SystemClock;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import libv2ray.CoreCallbackHandler;
 import libv2ray.CoreController;
@@ -34,6 +38,8 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private CoreController core;
+    private ScheduledExecutorService watcher;
+    private List<Profile> group;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -65,12 +71,16 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             p = Store.selected(this);
             if (p == null) throw new IllegalStateException(getString(R.string.no_config));
             Core.init(this);
+            group = null;
             if (smart) {
-                p = SmartConnect.best(this, Store.profiles(this));
-                if (p == null) throw new IllegalStateException(getString(R.string.no_response));
+                List<Profile> ranked = SmartConnect.rank(this, Store.profiles(this));
+                p = ranked.get(0);
+                if (Core.delays.get(p.id) < 0) throw new IllegalStateException(getString(R.string.no_response));
                 Store.select(this, p.id);
+                List<Profile> members = SmartConnect.group(ranked);
+                if (members.size() > 1 && members.get(0) == p) group = members;
             }
-            String config = XrayConfig.forVpn(p);
+            String config = group == null ? XrayConfig.forVpn(p) : XrayConfig.forSmart(group, XrayConfig.PROBE_URL);
 
             Builder builder = new Builder()
                     .setSession("ZYRO VPN")
@@ -96,6 +106,12 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             startTx = TrafficStats.getUidTxBytes(Process.myUid());
             state = ON;
             getSystemService(NotificationManager.class).notify(1, notification(p.name));
+            if (group != null) {
+                watcher = Executors.newSingleThreadScheduledExecutor();
+                watcher.scheduleWithFixedDelay(() -> {
+                    if (!worker.isShutdown()) worker.execute(this::follow);
+                }, 5, 5, TimeUnit.SECONDS);
+            }
         } catch (Exception e) {
             // Core errors can name the server, so a locked profile shows a general message.
             lastError = p != null && p.locked ? getString(R.string.connect_failed) : String.valueOf(e.getMessage());
@@ -104,7 +120,28 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
         }
     }
 
+    /** Shows the server that carried most of the traffic since the last look. */
+    private void follow() {
+        if (core == null || group == null) return;
+        long[] bytes = new long[group.size()];
+        for (String entry : core.queryAllOutboundTrafficStats().split(";")) {
+            String[] part = entry.split(",");        // tag,direction,value
+            if (part.length != 3 || !part[0].startsWith("proxy-")) continue;
+            bytes[Integer.parseInt(part[0].substring(6))] += Long.parseLong(part[2]);
+        }
+        int top = 0;
+        for (int i = 1; i < bytes.length; i++) if (bytes[i] > bytes[top]) top = i;
+        // The minute tests move only a few bytes; ignore them.
+        if (bytes[top] < 16 * 1024 || group.get(top).id.equals(activeId)) return;
+        Profile p = group.get(top);
+        activeId = p.id;
+        Store.select(this, p.id);
+        getSystemService(NotificationManager.class).notify(1, notification(p.name));
+    }
+
     private void shutdownTunnel() {
+        if (watcher != null) watcher.shutdownNow();
+        watcher = null;
         try {
             if (core != null) core.stopLoop();
         } catch (Exception ignored) {
@@ -133,7 +170,8 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, ZyroVpnService.class).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
-        return b.setSmallIcon(R.drawable.ic_power)
+        return b.setSmallIcon(R.drawable.ic_stat)
+                .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.logo))
                 .setContentTitle("ZYRO VPN")
                 .setContentText(text)
                 .setContentIntent(open)
