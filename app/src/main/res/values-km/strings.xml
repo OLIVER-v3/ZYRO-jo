@@ -32,4 +32,15 @@
     <string name="invalid">សូមពិនិត្យតម្លៃដែលបានបញ្ចូល</string>
     <string name="reconnect_hint">ភ្ជាប់ម្ដងទៀតដើម្បីប្រើការកែប្រែ</string>
     <string name="language">ភាសា</string>
+    <string name="scan">ស្កេន QR</string>
+    <string name="share">ចែករំលែក</string>
+    <string name="copy">ចម្លង</string>
+    <string name="copied">បានចម្លង</string>
+    <string name="lock_config">ចាក់សោ៖ បិទការមើល កែ Copy និង Share</string>
+    <string name="locked">បានចាក់សោ</string>
+    <string name="import_confirm">នាំចូល “%1$s” ឬ?</string>
+    <string name="import_action">នាំចូល</string>
+    <string name="qr_too_large">ធំពេកសម្រាប់ QR សូមប្រើ link</string>
+    <string name="camera_needed">ត្រូវការសិទ្ធិ Camera ដើម្បីស្កេន</string>
+    <string name="connect_failed">ភ្ជាប់មិនបាន</string>
 </resources>

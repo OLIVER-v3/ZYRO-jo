@@ -39,6 +39,10 @@ public class EditActivity extends Activity {
         profile = new Profile();
         for (Profile p : Store.profiles(this)) if (p.id.equals(id)) profile = p;
 
+        if (profile.locked) {
+            finish();
+            return;
+        }
         name = field(getString(R.string.name), profile.name);
         if ("custom".equals(profile.protocol)) {
             raw = field("JSON", profile.raw);

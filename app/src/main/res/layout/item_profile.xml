@@ -12,6 +12,8 @@
     </LinearLayout>
     <ImageView android:id="@+id/item_test" style="@style/RowIcon" android:src="@drawable/ic_ping"
         android:tint="@color/muted" android:contentDescription="@null" android:clickable="true" />
+    <ImageView android:id="@+id/item_share" style="@style/RowIcon" android:src="@drawable/ic_share"
+        android:tint="@color/muted" android:contentDescription="@string/share" android:clickable="true" />
     <ImageView android:id="@+id/item_edit" style="@style/RowIcon" android:src="@drawable/ic_edit"
         android:tint="@color/muted" android:contentDescription="@null" android:clickable="true" />
     <ImageView android:id="@+id/item_delete" style="@style/RowIcon" android:src="@drawable/ic_delete"

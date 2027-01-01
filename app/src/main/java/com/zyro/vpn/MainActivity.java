@@ -36,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    private static final int REQ_VPN = 1, REQ_NOTIFY = 2;
+    private static final int REQ_VPN = 1, REQ_NOTIFY = 2, REQ_SCAN = 3;
     /** Delay per profile id: -2 = testing, -1 = failed. */
     private static final Map<String, Long> delays = new ConcurrentHashMap<>();
     private static final ExecutorService pool = Executors.newFixedThreadPool(3);
@@ -82,6 +82,8 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener((parent, view, position, id) -> choose(profiles.get(position)));
 
         findViewById(R.id.import_clipboard).setOnClickListener(v -> importClipboard());
+        findViewById(R.id.scan).setOnClickListener(v ->
+                startActivityForResult(new Intent(this, ScanActivity.class), REQ_SCAN));
         findViewById(R.id.add).setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         findViewById(R.id.ping_all).setOnClickListener(v -> {
             for (Profile p : profiles) ping(p);
@@ -92,14 +94,40 @@ public class MainActivity extends Activity {
         boolean km = "km".equals(Store.language(this));
         findViewById(R.id.lang_km).setSelected(km);
         findViewById(R.id.lang_en).setSelected(!km);
-        ((TextView) findViewById(R.id.about)).setText("ZYRO VPN 1.0.0\nXray: " + Core.version(this));
+        ((TextView) findViewById(R.id.about)).setText("ZYRO VPN " + BuildConfig.VERSION_NAME + "\nXray: " + Core.version(this));
 
         showTab(saved == null ? 0 : saved.getInt("tab"));
+        if (saved == null) openLink(getIntent());
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openLink(intent);
+    }
+
+    /** A zyro:// link from another app is imported only after the user agrees. */
+    private void openLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        String link = intent.getData().toString();
+        Profile p = LinkParser.parse(link);
+        if (p == null) {
+            toast(getString(R.string.import_failed));
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.import_confirm, p.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.import_action, (d, w) -> {
+                    add(link);
+                    showTab(1);
+                })
+                .show();
     }
 
     @Override
@@ -151,7 +179,7 @@ public class MainActivity extends Activity {
         String name = p == null ? getString(R.string.no_config) : p.name;
 
         ((TextView) findViewById(R.id.server)).setText(name);
-        ((TextView) findViewById(R.id.server_info)).setText(p == null ? "" : p.summary());
+        ((TextView) findViewById(R.id.server_info)).setText(p == null ? "" : info(p));
 
         TextView status = findViewById(R.id.status);
         if (state == ZyroVpnService.ON) status.setText(R.string.connected);
@@ -181,6 +209,10 @@ public class MainActivity extends Activity {
             lastTx = tx;
             lastTime = now;
         }
+    }
+
+    private String info(Profile p) {
+        return p.locked ? getString(R.string.locked) : p.summary();
     }
 
     private String delayText(Long delay) {
@@ -222,6 +254,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == REQ_VPN && result == RESULT_OK) startVpn();
+        if (request == REQ_SCAN && result == RESULT_OK && data != null) importText(data.getStringExtra("text"));
     }
 
     private void startVpn() {
@@ -241,7 +274,11 @@ public class MainActivity extends Activity {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         ClipData clip = clipboard.getPrimaryClip();
         CharSequence value = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
-        String text = value == null ? "" : value.toString().trim();
+        importText(value == null ? "" : value.toString());
+    }
+
+    private void importText(String value) {
+        String text = value == null ? "" : value.trim();
         if (text.isEmpty()) {
             toast(getString(R.string.clipboard_empty));
         } else if (text.startsWith("https://")) {
@@ -324,11 +361,17 @@ public class MainActivity extends Activity {
             Profile selected = Store.selected(MainActivity.this);
             view.setActivated(selected != null && selected.id.equals(p.id));
             ((TextView) view.findViewById(R.id.item_name)).setText(p.name);
-            ((TextView) view.findViewById(R.id.item_info)).setText(p.summary());
+            ((TextView) view.findViewById(R.id.item_info)).setText(info(p));
             ((TextView) view.findViewById(R.id.item_ping)).setText(delayText(delays.get(p.id)));
             ImageView test = view.findViewById(R.id.item_test);
             test.setOnClickListener(v -> ping(p));
-            view.findViewById(R.id.item_edit).setOnClickListener(v -> startActivity(
+            View share = view.findViewById(R.id.item_share);
+            View edit = view.findViewById(R.id.item_edit);
+            share.setVisibility(p.locked ? View.GONE : View.VISIBLE);
+            edit.setVisibility(p.locked ? View.GONE : View.VISIBLE);
+            share.setOnClickListener(v -> startActivity(
+                    new Intent(MainActivity.this, ShareActivity.class).putExtra("id", p.id)));
+            edit.setOnClickListener(v -> startActivity(
                     new Intent(MainActivity.this, EditActivity.class).putExtra("id", p.id)));
             view.findViewById(R.id.item_delete).setOnClickListener(v -> delete(p));
             return view;

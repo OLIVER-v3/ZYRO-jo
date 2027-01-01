@@ -53,8 +53,9 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
     private void connect() {
         shutdownTunnel();          // switching servers
         state = CONNECTING;
+        Profile p = null;
         try {
-            Profile p = Store.selected(this);
+            p = Store.selected(this);
             if (p == null) throw new IllegalStateException(getString(R.string.no_config));
             Core.init(this);
             String config = XrayConfig.forVpn(p);
@@ -81,7 +82,8 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             state = ON;
             getSystemService(NotificationManager.class).notify(1, notification(p.name));
         } catch (Exception e) {
-            lastError = String.valueOf(e.getMessage());
+            // Core errors can name the server, so a locked profile shows a general message.
+            lastError = p != null && p.locked ? getString(R.string.connect_failed) : String.valueOf(e.getMessage());
             shutdownTunnel();
             stopSelf();
         }

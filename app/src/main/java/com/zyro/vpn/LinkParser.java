@@ -50,7 +50,11 @@ public final class LinkParser {
             else if (link.startsWith("vless://")) p = standard("vless", link.substring(8));
             else if (link.startsWith("trojan://")) p = standard("trojan", link.substring(9));
             else if (link.startsWith("ss://")) p = shadowsocks(link.substring(5));
+            else if (link.startsWith("zyro://")) p = ZyroLink.decode(link);
             else return null;
+            if (p != null && "custom".equals(p.protocol)) {
+                return new JSONObject(p.raw).has("outbounds") ? p : null;
+            }
             if (p == null || p.address.isEmpty() || p.secret.isEmpty() || p.port < 1 || p.port > 65535) return null;
             if (p.name.isEmpty()) p.name = p.address + ":" + p.port;
             return p;

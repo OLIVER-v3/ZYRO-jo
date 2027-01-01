@@ -27,6 +27,7 @@ public class Profile {
     public String spiderX = "";
     public String pinSha256 = "";
     public String raw = "";             // full Xray JSON for custom profiles
+    public boolean locked;              // imported from a locked link: no viewing, editing or sharing
 
     private static final String[] KEYS = {"id", "name", "protocol", "address", "secret", "method", "flow",
             "network", "security", "host", "path", "headerType", "mode", "sni", "alpn", "fingerprint",
@@ -42,6 +43,7 @@ public class Profile {
         String[] v = values();
         for (int i = 0; i < KEYS.length; i++) o.put(KEYS[i], v[i]);
         o.put("port", port);
+        if (locked) o.put("locked", true);
         return o;
     }
 
@@ -69,6 +71,7 @@ public class Profile {
         p.spiderX = o.optString("spiderX");
         p.pinSha256 = o.optString("pinSha256");
         p.raw = o.optString("raw");
+        p.locked = o.optBoolean("locked", false);
         return p;
     }
 

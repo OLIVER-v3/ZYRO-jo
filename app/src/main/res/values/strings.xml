@@ -32,4 +32,15 @@
     <string name="invalid">Please check the values</string>
     <string name="reconnect_hint">Reconnect to apply the change</string>
     <string name="language">Language</string>
+    <string name="scan">Scan QR</string>
+    <string name="share">Share</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="lock_config">Lock: receiver cannot view, edit, copy or share</string>
+    <string name="locked">Locked</string>
+    <string name="import_confirm">Import “%1$s”?</string>
+    <string name="import_action">Import</string>
+    <string name="qr_too_large">Too large for a QR code. Use the link.</string>
+    <string name="camera_needed">Camera permission is needed to scan</string>
+    <string name="connect_failed">Connection failed</string>
 </resources>

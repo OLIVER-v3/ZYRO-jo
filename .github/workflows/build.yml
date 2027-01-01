@@ -34,6 +34,8 @@ jobs:
           echo "$LIB_SHA256  app/libs/libv2ray.aar" | sha256sum -c -
 
       - name: Build
+        env:
+          ZYRO_LOCK_KEY: ${{ secrets.ZYRO_LOCK_KEY }}
         run: gradle :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
