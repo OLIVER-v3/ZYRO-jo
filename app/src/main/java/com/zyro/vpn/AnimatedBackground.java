@@ -15,6 +15,21 @@ import java.util.Random;
 
 /** Slowly drifting glows and dots joined by thin lines, drawn behind the main screen. */
 public class AnimatedBackground extends View {
+    static final String[] NAMES = {"Network", "Stars", "Snow", "Rain", "Bubbles", "Matrix", "Waves", "Aurora",
+            "Fireflies", "Meteors", "Ripples", "Neon Grid", "Sakura", "Warp", "Orbits", "Equalizer"};
+    private int style;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path path = new android.graphics.Path();
+
+    static int saved(Context c) {
+        return c.getSharedPreferences("zyro", Context.MODE_PRIVATE).getInt("bg", 0);
+    }
+
+    void setStyle(int next) {
+        style = next;
+        invalidate();
+    }
+
     private static final int DOTS = 34;
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -25,6 +40,7 @@ public class AnimatedBackground extends View {
 
     public AnimatedBackground(Context context, AttributeSet attrs) {
         super(context, attrs);
+        style = saved(context);
         density = getResources().getDisplayMetrics().density;
         Random random = new Random(7);
         for (float[] s : seeds) {
@@ -49,6 +65,11 @@ public class AnimatedBackground extends View {
         boolean moving = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         double t = moving ? SystemClock.uptimeMillis() % 3_600_000L / 1000.0 : 0;
 
+        if (style != 0) {
+            drawStyle(canvas, w, h, (float) t);
+            if (moving) postInvalidateDelayed(33);
+            return;
+        }
         drawGlow(canvas, cyan, w * (0.25f + 0.2f * (float) Math.sin(t * 0.25)),
                 h * (0.2f + 0.1f * (float) Math.cos(t * 0.31)), w);
         drawGlow(canvas, violet, w * (0.75f + 0.2f * (float) Math.cos(t * 0.21)),
@@ -73,6 +94,136 @@ public class AnimatedBackground extends View {
             canvas.drawCircle(x[i], y[i], 1.8f * density, dot);
         }
         if (moving) postInvalidateDelayed(33);   // about 30 fps; stops while the screen is hidden
+    }
+
+    private void fill(int color) {
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(color);
+    }
+
+    private void line(int color, float width) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(width * density);
+        p.setColor(color);
+    }
+
+    private static int alpha(int rgb, float a) {
+        return (int) (255 * Math.max(0, Math.min(1, a))) << 24 | rgb;
+    }
+
+    private void drawStyle(Canvas c, int w, int h, float t) {
+        float d = density;
+        if (style == 6) {                       // waves
+            for (int k = 0; k < 3; k++) {
+                path.reset();
+                path.moveTo(0, h);
+                for (int i = 0; i <= 40; i++)
+                    path.lineTo(w * i / 40f, h * (0.6f + 0.1f * k)
+                            + h * 0.04f * (float) Math.sin(i * 0.25f + t * (1 + k * 0.4f) + k * 2));
+                path.lineTo(w, h);
+                path.close();
+                fill(alpha(k == 1 ? 0x7C3AED : 0x22D3EE, 0.16f));
+                c.drawPath(path, p);
+            }
+        } else if (style == 7) {                // aurora
+            int[] colors = {0x34D399, 0x22D3EE, 0xA855F7};
+            for (int k = 0; k < 3; k++) {
+                for (int i = 0; i <= 40; i++) {
+                    float x = w * i / 40f;
+                    float y = h * (0.18f + 0.14f * k) + h * 0.07f * (float) Math.sin(i * 0.2f + t * 0.5f + k * 2);
+                    line(alpha(colors[k], 0.1f + 0.06f * (float) Math.sin(i * 0.7f + t + k)), w / 40f / d);
+                    c.drawLine(x, y, x, y + h * 0.16f, p);
+                }
+            }
+        } else if (style == 10) {               // ripples
+            for (int i = 0; i < 9; i++) {
+                float[] s = seeds[i];
+                float age = wrap(t * 0.22f + s[0]);
+                line(alpha(0x22D3EE, 0.6f * (1 - age)), 1.5f);
+                c.drawCircle(s[1] * w, seeds[i + 9][0] * h, age * w * 0.35f, p);
+            }
+        } else if (style == 11) {               // neon grid
+            float top = h * 0.55f;
+            line(alpha(0xD946EF, 0.45f), 1);
+            for (int i = -8; i <= 8; i++) c.drawLine(w / 2f + i * w * 0.04f, top, w / 2f + i * w * 0.3f, h, p);
+            for (int i = 0; i < 12; i++) {
+                float z = wrap(i / 12f + t * 0.12f);
+                float y = top + (h - top) * z * z;
+                c.drawLine(0, y, w, y, p);
+            }
+            fill(alpha(0xF472B6, 0.35f));
+            c.drawCircle(w / 2f, top - w * 0.22f, w * 0.17f * (1 + 0.03f * (float) Math.sin(t * 2)), p);
+        } else if (style == 14) {               // orbits
+            for (int i = 1; i <= 6; i++) {
+                float r = w * 0.12f * i, a = t * (0.9f / i) + i;
+                line(alpha(0x8B5CF6, 0.25f), 1);
+                c.drawCircle(w / 2f, h * 0.45f, r, p);
+                fill(alpha(0x22D3EE, 0.8f));
+                c.drawCircle(w / 2f + r * (float) Math.cos(a), h * 0.45f + r * (float) Math.sin(a), 4 * d, p);
+            }
+        } else if (style == 15) {               // equalizer
+            for (int i = 0; i < 24; i++) {
+                float v = Math.abs((float) Math.sin(t * (1.2f + seeds[i][0] * 2) + i));
+                fill(alpha(i % 2 == 0 ? 0x22D3EE : 0xA855F7, 0.28f));
+                c.drawRect(w * i / 24f + d, h - h * (0.05f + 0.25f * v), w * (i + 1) / 24f - d, h, p);
+            }
+        } else {                                // particles
+            for (int i = 0; i < DOTS; i++) {
+                float[] s = seeds[i];
+                float a = s[0], b = s[1], r = 1 + Math.abs(s[2]) * 300;
+                float sway = (float) Math.sin(t + i) * 12 * d;
+                if (style == 1) {               // stars
+                    fill(alpha(0xFFFFFF, 0.5f + 0.45f * (float) Math.sin(t * 2 + i)));
+                    c.drawCircle(a * w, b * h, r * d * 0.6f, p);
+                } else if (style == 2) {        // snow
+                    fill(alpha(0xFFFFFF, 0.6f));
+                    c.drawCircle(a * w + sway, wrap(b + t * (0.03f + r * 0.012f)) * h, r * d, p);
+                } else if (style == 3) {        // rain
+                    float x = a * w, y = wrap(b + t * (0.5f + r * 0.08f)) * h;
+                    line(alpha(0x7DD3FC, 0.45f), 1);
+                    c.drawLine(x, y, x - 3 * d, y + 18 * d, p);
+                } else if (style == 4) {        // bubbles
+                    line(alpha(0x67E8F9, 0.45f), 1.2f);
+                    c.drawCircle(a * w + sway, wrap(b - t * (0.02f + r * 0.008f)) * h, r * 3 * d, p);
+                } else if (style == 5) {        // matrix
+                    float y = wrap(b + t * (0.08f + r * 0.03f)) * h;
+                    for (int k = 0; k < 10; k++) {
+                        fill(alpha(0x22C55E, 0.7f * (1 - k / 10f)));
+                        p.setTextSize(13 * d);
+                        c.drawText(String.valueOf((char) ('0' + (i + k + (int) (t * 6)) % 43)),
+                                w * i / (float) DOTS, y - k * 14 * d, p);
+                    }
+                } else if (style == 8) {        // fireflies
+                    float x = a * w + (float) Math.sin(t * 0.6f + i) * 30 * d;
+                    float y = b * h + (float) Math.cos(t * 0.5f + i * 2) * 30 * d;
+                    float on = 0.5f + 0.5f * (float) Math.sin(t * 1.7f + i * 3);
+                    fill(alpha(0xFDE047, on * 0.18f));
+                    c.drawCircle(x, y, 9 * d, p);
+                    fill(alpha(0xFEF08A, on));
+                    c.drawCircle(x, y, 2 * d, p);
+                } else if (style == 9) {        // meteors
+                    if (i >= 12) break;
+                    float k = wrap(t * (0.12f + r * 0.02f) + b);
+                    float x = (a + 0.7f - k * 1.4f) * w, y = k * h * 1.2f - h * 0.1f;
+                    line(alpha(0xC4B5FD, 0.7f), 2);
+                    c.drawLine(x, y, x + 45 * d, y - 40 * d, p);
+                } else if (style == 12) {       // sakura
+                    float x = wrap(a + t * 0.02f) * w + sway, y = wrap(b + t * (0.025f + r * 0.008f)) * h;
+                    fill(alpha(0xF9A8D4, 0.65f));
+                    c.save();
+                    c.rotate(t * 40 + i * 37, x, y);
+                    c.drawOval(x - 6 * d, y - 3 * d, x + 6 * d, y + 3 * d, p);
+                    c.restore();
+                } else {                        // warp
+                    float k = wrap(t * 0.35f + b), ang = a * 6.2832f;
+                    float far = k * k * Math.max(w, h) * 0.8f;
+                    float cos = (float) Math.cos(ang), sin = (float) Math.sin(ang);
+                    line(alpha(0xBAE6FD, k), 1.5f);
+                    c.drawLine(w / 2f + cos * far, h / 2f + sin * far,
+                            w / 2f + cos * far * 1.15f, h / 2f + sin * far * 1.15f, p);
+                }
+            }
+        }
     }
 
     private void drawGlow(Canvas canvas, RadialGradient shader, float cx, float cy, int width) {

@@ -59,4 +59,5 @@
     <string name="reconnect_to_apply">Reconnect to apply</string>
     <string name="lan_help">Local network does not go through the VPN</string>
     <string name="share_vpn">Share VPN over Hotspot</string>
+    <string name="change_bg">Change background</string>
 </resources>

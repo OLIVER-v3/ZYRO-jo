@@ -59,4 +59,5 @@
     <string name="reconnect_to_apply">ភ្ជាប់ម្ដងទៀតដើម្បីអនុវត្ត</string>
     <string name="lan_help">LAN មិនឆ្លងកាត់ VPN</string>
     <string name="share_vpn">ចែករំលែក VPN តាម Hotspot</string>
+    <string name="change_bg">ប្ដូរផ្ទៃខាងក្រោយ</string>
 </resources>
