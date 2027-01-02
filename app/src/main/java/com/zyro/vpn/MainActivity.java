@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             refreshHome();
-            ui.postDelayed(this, 300);
+            ui.postDelayed(this, ZyroVpnService.state == ZyroVpnService.CONNECTING ? 200 : 500);
         }
     };
 
@@ -79,12 +79,6 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         setContentView(R.layout.activity_main);
-        android.webkit.WebView logo = findViewById(R.id.logo_anim);
-        logo.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        logo.setVerticalScrollBarEnabled(false);
-        logo.setHorizontalScrollBarEnabled(false);
-        logo.setOnTouchListener((v, e) -> true);
-        logo.loadUrl("file:///android_asset/logo.html");
 
         findViewById(R.id.nav_home).setOnClickListener(v -> showTab(0));
         findViewById(R.id.nav_configs).setOnClickListener(v -> showTab(1));
@@ -133,7 +127,11 @@ public class MainActivity extends Activity {
         boolean km = "km".equals(Store.language(this));
         findViewById(R.id.lang_km).setSelected(km);
         findViewById(R.id.lang_en).setSelected(!km);
-        ((TextView) findViewById(R.id.about)).setText("ZYRO VPN " + BuildConfig.VERSION_NAME + "\nXray: " + Core.version(this));
+        pool.execute(() -> {
+            String xray = Core.version(getApplicationContext());
+            ui.post(() -> ((TextView) findViewById(R.id.about))
+                    .setText("ZYRO VPN " + BuildConfig.VERSION_NAME + "\nXray: " + xray));
+        });
 
         showTab(saved == null ? 0 : saved.getInt("tab"));
         if (saved == null) openLink(getIntent());
@@ -178,7 +176,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        ((android.webkit.WebView) findViewById(R.id.logo_anim)).onResume();
         reload();
         lastTime = 0;
         ui.post(ticker);
@@ -187,7 +184,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         ui.removeCallbacks(ticker);
-        ((android.webkit.WebView) findViewById(R.id.logo_anim)).onPause();
         super.onPause();
     }
 
@@ -202,7 +198,7 @@ public class MainActivity extends Activity {
                 page.setAlpha(0f);
                 page.setTranslationY(12 * getResources().getDisplayMetrics().density);
                 page.animate().alpha(1f).translationY(0f).setDuration(220)
-                        .setInterpolator(new DecelerateInterpolator()).start();
+                        .setInterpolator(new DecelerateInterpolator()).withLayer().start();
             }
             ViewGroup nav = findViewById(navs[i]);
             for (int j = 0; j < nav.getChildCount(); j++) nav.getChildAt(j).setSelected(i == index);

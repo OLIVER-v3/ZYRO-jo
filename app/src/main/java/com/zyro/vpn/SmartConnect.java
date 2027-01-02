@@ -17,7 +17,7 @@ final class SmartConnect {
 
     /** All servers, the fastest first and the silent ones last. Call off the main thread. */
     static List<Profile> rank(Context c, List<Profile> profiles) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(4);
+        ExecutorService pool = Executors.newFixedThreadPool(6);
         try {
             List<Future<Long>> results = new ArrayList<>();
             for (Profile p : profiles) {
@@ -28,15 +28,27 @@ final class SmartConnect {
                     return delay;
                 }));
             }
-            for (Future<Long> result : results) result.get();
+            long stopAt = Long.MAX_VALUE;
+            while (System.currentTimeMillis() < stopAt) {
+                boolean done = true, answered = false;
+                for (Future<Long> result : results) {
+                    if (!result.isDone()) done = false;
+                    else if (result.get() >= 0) answered = true;
+                }
+                if (done) break;
+                if (answered && stopAt == Long.MAX_VALUE) stopAt = System.currentTimeMillis() + 800;
+                Thread.sleep(50);
+            }
+            // Late answers keep arriving, so sort a fixed copy.
+            java.util.Map<String, Long> seen = new java.util.HashMap<>(Core.delays);
             List<Profile> ranked = new ArrayList<>(profiles);
             ranked.sort(Comparator.comparingLong(p -> {
-                long delay = Core.delays.get(p.id);
+                long delay = seen.get(p.id);
                 return delay >= 0 ? delay : Long.MAX_VALUE;
             }));
             return ranked;
         } finally {
-            pool.shutdownNow();
+            pool.shutdown();   // queued tests still finish
         }
     }
 

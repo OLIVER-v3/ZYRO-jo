@@ -43,6 +43,7 @@ final class BackgroundPicker {
             card.setClipToOutline(true);
             AnimatedBackground preview = new AnimatedBackground(a, null);
             preview.setStyle(i);
+            preview.still = i != AnimatedBackground.saved(a);
             card.addView(preview);
             TextView name = new TextView(a);
             name.setText(AnimatedBackground.NAMES[i]);

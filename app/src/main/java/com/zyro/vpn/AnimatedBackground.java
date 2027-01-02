@@ -16,7 +16,10 @@ import java.util.Random;
 /** Slowly drifting glows and dots joined by thin lines, drawn behind the main screen. */
 public class AnimatedBackground extends View {
     static final String[] NAMES = {"Network", "Stars", "Snow", "Rain", "Bubbles", "Matrix", "Waves", "Aurora",
-            "Fireflies", "Meteors", "Ripples", "Neon Grid", "Sakura", "Warp", "Orbits", "Equalizer"};
+            "Fireflies", "Meteors", "Ripples", "Neon Grid", "Sakura", "Warp", "Orbits", "Equalizer",
+            "Confetti", "Hearts", "Spiral", "DNA", "Hexagons", "Lasers", "Pulse", "Galaxy",
+            "Lightning", "Glow Orbs", "Vortex", "Triangles"};
+    boolean still;
     private int style;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path path = new android.graphics.Path();
@@ -62,7 +65,9 @@ public class AnimatedBackground extends View {
     protected void onDraw(Canvas canvas) {
         int w = getWidth(), h = getHeight();
         // Holds still when the phone has animations turned off.
-        boolean moving = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        android.os.PowerManager power = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        boolean moving = !still && !power.isPowerSaveMode()
+                && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());
         double t = moving ? SystemClock.uptimeMillis() % 3_600_000L / 1000.0 : 0;
 
         if (style != 0) {
@@ -113,7 +118,9 @@ public class AnimatedBackground extends View {
 
     private void drawStyle(Canvas c, int w, int h, float t) {
         float d = density;
-        if (style == 6) {                       // waves
+        if (style >= 16) {
+            drawMore(c, w, h, t);
+        } else if (style == 6) {                       // waves
             for (int k = 0; k < 3; k++) {
                 path.reset();
                 path.moveTo(0, h);
@@ -221,6 +228,81 @@ public class AnimatedBackground extends View {
                     line(alpha(0xBAE6FD, k), 1.5f);
                     c.drawLine(w / 2f + cos * far, h / 2f + sin * far,
                             w / 2f + cos * far * 1.15f, h / 2f + sin * far * 1.15f, p);
+                }
+            }
+        }
+    }
+
+    private void drawMore(Canvas c, int w, int h, float t) {
+        float d = density, cx = w / 2f, cy = h * 0.45f;
+        int[] colors = {0x22D3EE, 0xA855F7, 0xF472B6, 0xFACC15, 0x34D399};
+        for (int i = 0; i < DOTS; i++) {
+            float[] s = seeds[i];
+            float a = s[0], b = s[1], r = 1 + Math.abs(s[2]) * 300;
+            int rgb = colors[i % colors.length];
+            float rise = wrap(b - t * (0.03f + r * 0.006f)) * h;
+            if (style == 16) {              // confetti
+                float y = wrap(b + t * (0.04f + r * 0.01f)) * h;
+                fill(alpha(rgb, 0.7f));
+                c.drawRect(a * w, y, a * w + 5 * d, y + 9 * d * Math.abs((float) Math.sin(t * 3 + i)), p);
+            } else if (style == 17) {       // hearts
+                fill(alpha(0xFB7185, 0.55f));
+                p.setTextSize((10 + r * 4) * d);
+                c.drawText("\u2665", a * w, rise, p);
+            } else if (style == 18 || style == 26) {   // spiral, vortex
+                float k = style == 26 ? 1 - wrap(t * 0.12f + b) : i / (float) DOTS;
+                float angle = k * 14 + t * 0.6f + (style == 26 ? a * 6.28f : 0);
+                fill(alpha(rgb, 0.75f));
+                c.drawCircle(cx + k * w * 0.55f * (float) Math.cos(angle),
+                        cy + k * w * 0.55f * (float) Math.sin(angle), (1.5f + k * 2.5f) * d, p);
+            } else if (style == 19) {       // DNA
+                float y = h * i / (float) DOTS, x = w * 0.25f * (float) Math.sin(i * 0.4f + t);
+                line(alpha(0x64748B, 0.35f), 1);
+                c.drawLine(cx - x, y, cx + x, y, p);
+                fill(alpha(0x22D3EE, 0.8f));
+                c.drawCircle(cx + x, y, 4 * d, p);
+                fill(alpha(0xA855F7, 0.8f));
+                c.drawCircle(cx - x, y, 4 * d, p);
+            } else if (style == 20 || style == 27) {   // hexagons, triangles
+                int sides = style == 20 ? 6 : 3;
+                float x = a * w, size = (8 + r * 4) * d, turn = t * 0.4f + i;
+                path.reset();
+                for (int k = 0; k <= sides; k++) {
+                    float angle = turn + k * 6.2832f / sides;
+                    float px = x + size * (float) Math.cos(angle), py = rise + size * (float) Math.sin(angle);
+                    if (k == 0) path.moveTo(px, py); else path.lineTo(px, py);
+                }
+                line(alpha(rgb, 0.4f), 1.2f);
+                c.drawPath(path, p);
+            } else if (style == 21) {       // lasers
+                if (i >= 10) break;
+                line(alpha(rgb, 0.35f), 2);
+                c.drawLine(a * w, h, cx + w * (float) Math.sin(t * (0.3f + b) + i), 0, p);
+            } else if (style == 22) {       // pulse
+                if (i >= 8) break;
+                float k = wrap(t * 0.2f + i / 8f);
+                line(alpha(0x22D3EE, 0.5f * (1 - k)), 2);
+                c.drawCircle(cx, cy, k * w * 0.8f, p);
+            } else if (style == 23) {       // galaxy
+                float dist = (0.05f + b * 0.55f) * w, angle = a * 6.28f + t * 0.15f / (0.2f + b);
+                fill(alpha(i % 3 == 0 ? 0xC4B5FD : 0xFFFFFF, 0.75f));
+                c.drawCircle(cx + dist * (float) Math.cos(angle), cy + dist * 0.5f * (float) Math.sin(angle), r * 0.5f * d, p);
+            } else if (style == 24) {       // lightning
+                if (i >= 3) break;
+                float k = wrap(t * 0.4f + a);
+                if (k > 0.25f) continue;
+                path.reset();
+                float x = (0.2f + i * 0.3f) * w;
+                path.moveTo(x, 0);
+                for (int n = 1; n <= 10; n++) path.lineTo(x + seeds[i * 10 + n - 1][2] * 2500 * d, h * n / 14f);
+                line(alpha(0xBAE6FD, 1 - k * 4), 2);
+                c.drawPath(path, p);
+            } else {                        // glow orbs
+                if (i >= 12) break;
+                float x = a * w + (float) Math.sin(t * 0.3f + i) * 40 * d;
+                for (int k = 3; k > 0; k--) {
+                    fill(alpha(rgb, 0.07f));
+                    c.drawCircle(x, rise, r * 4 * k * d, p);
                 }
             }
         }

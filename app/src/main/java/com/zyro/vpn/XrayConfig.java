@@ -27,7 +27,7 @@ public final class XrayConfig {
         root.put("observatory", new JSONObject()
                 .put("subjectSelector", new JSONArray().put("proxy-"))
                 .put("probeUrl", probeUrl)
-                .put("probeInterval", "1m")
+                .put("probeInterval", "3m")
                 .put("enableConcurrency", true));
 
         JSONObject routing = root.getJSONObject("routing");

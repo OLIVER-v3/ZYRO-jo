@@ -74,6 +74,7 @@ public class EditActivity extends Activity {
 
         Button save = findViewById(R.id.save);
         save.setOnClickListener(v -> save());
+        findViewById(R.id.cancel).setOnClickListener(v -> finish());
     }
 
     private void label(String text) {
