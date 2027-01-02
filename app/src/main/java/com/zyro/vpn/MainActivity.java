@@ -79,6 +79,12 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         setContentView(R.layout.activity_main);
+        android.webkit.WebView logo = findViewById(R.id.logo_anim);
+        logo.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        logo.setVerticalScrollBarEnabled(false);
+        logo.setHorizontalScrollBarEnabled(false);
+        logo.setOnTouchListener((v, e) -> true);
+        logo.loadUrl("file:///android_asset/logo.html");
 
         findViewById(R.id.nav_home).setOnClickListener(v -> showTab(0));
         findViewById(R.id.nav_configs).setOnClickListener(v -> showTab(1));
@@ -171,6 +177,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        ((android.webkit.WebView) findViewById(R.id.logo_anim)).onResume();
         reload();
         lastTime = 0;
         ui.post(ticker);
@@ -179,6 +186,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         ui.removeCallbacks(ticker);
+        ((android.webkit.WebView) findViewById(R.id.logo_anim)).onPause();
         super.onPause();
     }
 
