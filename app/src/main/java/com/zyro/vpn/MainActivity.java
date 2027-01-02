@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.nav_home).setOnClickListener(v -> showTab(0));
         findViewById(R.id.nav_configs).setOnClickListener(v -> showTab(1));
         findViewById(R.id.nav_settings).setOnClickListener(v -> showTab(2));
+        VpnOptions.bind(this);
 
         findViewById(R.id.power).setOnClickListener(v -> toggle());
         findViewById(R.id.status).setOnClickListener(v -> {

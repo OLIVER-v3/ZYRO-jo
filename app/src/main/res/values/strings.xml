@@ -54,4 +54,7 @@
     <string name="save_qr">Save QR</string>
     <string name="qr_saved">QR saved</string>
     <string name="qr_save_failed">Could not save the QR</string>
+    <string name="bypass_apps">Apps that skip the VPN</string>
+    <string name="system_vpn">Always-on VPN / Kill switch</string>
+    <string name="reconnect_to_apply">Reconnect to apply</string>
 </resources>

@@ -107,9 +107,23 @@
                 android:divider="@android:color/transparent" android:dividerHeight="10dp" />
         </LinearLayout>
 
-        <LinearLayout android:id="@+id/page_settings" android:layout_width="match_parent"
-            android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
+        <ScrollView android:id="@+id/page_settings" android:layout_width="match_parent"
+            android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="VPN" android:textColor="@color/muted"
+                android:layout_marginBottom="8dp" />
+            <TextView android:id="@+id/opt_dns" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="0dp" android:padding="16dp" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/opt_apps" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:padding="16dp" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/opt_system" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:padding="16dp" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language" android:textColor="@color/muted"
+                android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp" />
             <TextView android:id="@+id/lang_km" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:padding="16dp" android:text="ភាសាខ្មែរ" android:textColor="@color/text"
@@ -119,6 +133,7 @@
                 android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
             <TextView android:id="@+id/about" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:textColor="@color/muted" />
         </LinearLayout>
+        </ScrollView>
     </FrameLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -54,4 +54,7 @@
     <string name="save_qr">រក្សាទុក QR</string>
     <string name="qr_saved">បានរក្សាទុក QR</string>
     <string name="qr_save_failed">រក្សាទុក QR មិនបាន</string>
+    <string name="bypass_apps">App ដែលមិនប្រើ VPN</string>
+    <string name="system_vpn">VPN បើកជានិច្ច / Kill switch</string>
+    <string name="reconnect_to_apply">ភ្ជាប់ម្ដងទៀតដើម្បីអនុវត្ត</string>
 </resources>

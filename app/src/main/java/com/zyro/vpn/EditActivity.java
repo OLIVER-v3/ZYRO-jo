@@ -34,6 +34,9 @@ public class EditActivity extends Activity {
         super.onCreate(saved);
         setContentView(R.layout.activity_edit);
         form = findViewById(R.id.form);
+        // A panel that nearly fills the screen.
+        android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+        getWindow().setLayout((int) (screen.widthPixels * 0.94f), (int) (screen.heightPixels * 0.86f));
 
         String id = getIntent().getStringExtra("id");
         profile = new Profile();
@@ -76,9 +79,19 @@ public class EditActivity extends Activity {
     private void label(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(getColor(R.color.muted));
-        t.setPadding(0, 24, 0, 0);
+        t.setTextColor(getColor(R.color.text));
+        t.setTextSize(14);
+        t.setPadding(0, dp(14), 0, dp(2));
         form.addView(t);
+        String help = help(text);
+        if (help != null) {
+            TextView h = new TextView(this);
+            h.setText(help);
+            h.setTextColor(getColor(R.color.muted));
+            h.setTextSize(12);
+            h.setPadding(0, 0, 0, dp(4));
+            form.addView(h);
+        }
     }
 
     private EditText field(String title, String value) {
@@ -87,7 +100,10 @@ public class EditActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         e.setText(value);
         e.setTextColor(getColor(R.color.text));
-        form.addView(e);
+        e.setTextSize(15);
+        e.setBackgroundResource(R.drawable.bg_input);
+        e.setPadding(dp(12), dp(10), dp(12), dp(10));
+        form.addView(e, new LinearLayout.LayoutParams(-1, -2));
         return e;
     }
 
@@ -100,9 +116,36 @@ public class EditActivity extends Activity {
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         s.setAdapter(a);
         s.setSelection(items.indexOf(value));
-        s.setMinimumHeight(120);
+        s.setMinimumHeight(dp(44));
+        s.setBackgroundResource(R.drawable.bg_input);
         form.addView(s, new LinearLayout.LayoutParams(-1, -2));
         return s;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** One line that explains a box; null when the title says enough. */
+    private String help(String title) {
+        boolean km = "km".equals(Store.language(this));
+        switch (title) {
+            case "UUID / Password": return km ? "លេខសម្ងាត់ពី server" : "Secret from your server";
+            case "Port": return km ? "លេខ port ឧ. 443" : "For example 443";
+            case "Method / Security (VMess, SS)": return km ? "ប្រភេទ encryption (ទុកទំនេរក៏បាន សម្រាប់ VLESS)" : "Encryption (can be empty for VLESS)";
+            case "Flow": return km ? "ប្រើសម្រាប់ Reality/TLS លើ TCP ប៉ុណ្ណោះ" : "Only for Reality/TLS over TCP";
+            case "Network": return km ? "វិធីបញ្ជូនទិន្នន័យ" : "Transport type";
+            case "TLS": return km ? "ប្រភេទសុវត្ថិភាព" : "Security type";
+            case "Host": return km ? "Domain ក្នុង header" : "Domain sent in the header";
+            case "Path / serviceName": return km ? "ផ្លូវ ឧ. /ws" : "For example /ws";
+            case "SNI": return km ? "Domain សម្រាប់ TLS" : "Domain used for TLS";
+            case "ALPN": return km ? "ទុកទំនេរបាន ឧ. h2,http/1.1" : "Optional, e.g. h2,http/1.1";
+            case "Fingerprint": return km ? "ធ្វើត្រាប់ browser ឧ. chrome" : "Browser imitation, e.g. chrome";
+            case "Reality publicKey": return km ? "សម្រាប់ Reality ប៉ុណ្ណោះ" : "Reality only";
+            case "Reality shortId": return km ? "សម្រាប់ Reality ប៉ុណ្ណោះ" : "Reality only";
+            case "pinnedPeerCertSha256": return km ? "ទុកទំនេរ បើមិនដឹង" : "Leave empty if unsure";
+            default: return null;
+        }
     }
 
     private static String text(EditText e) {

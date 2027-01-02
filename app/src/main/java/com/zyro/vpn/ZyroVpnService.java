@@ -86,11 +86,17 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
                     .setSession("ZYRO VPN")
                     .setMtu(XrayConfig.MTU)
                     .addAddress("10.10.14.1", 30)
-                    .addRoute("0.0.0.0", 0)
-                    .addDnsServer("1.1.1.1")
-                    .addDnsServer("8.8.8.8");
+                    .addRoute("0.0.0.0", 0);
+            for (String dns : VpnOptions.dns(this)) builder.addDnsServer(dns);
             // Xray runs in this app, so keeping the app outside the VPN prevents a routing loop.
             builder.addDisallowedApplication(getPackageName());
+            for (String app : VpnOptions.bypass(this)) {
+                try {
+                    builder.addDisallowedApplication(app);
+                } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                    // the app was uninstalled
+                }
+            }
             tun = builder.establish();
             if (tun == null) throw new IllegalStateException("VPN permission missing");
 
