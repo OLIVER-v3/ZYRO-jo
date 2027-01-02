@@ -32,7 +32,7 @@ import java.util.TreeMap;
 
 /** VPN rows on the settings page: DNS, apps that skip the VPN, system VPN settings. */
 final class VpnOptions {
-    private static final int PORT = 10809;
+    private static final int PORT = 8080;
     private static final String[] NAMES = {"Cloudflare", "Google", "AdGuard", "Custom"};
     private static final String[][] SERVERS = {
             {"1.1.1.1", "1.0.0.1"}, {"8.8.8.8", "8.8.4.4"}, {"94.140.14.14", "94.140.15.15"}};
@@ -83,9 +83,9 @@ final class VpnOptions {
         List<String> found = new ArrayList<>();
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.getName().matches("(ap|swlan|wlan|softap).*")) continue;
+                if (!n.isUp() || n.getName().matches("(lo|tun|rmnet|ccmni|dummy|v4-|clat|pdp|seth).*")) continue;
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (a instanceof Inet4Address) found.add(a.getHostAddress() + ":" + PORT);
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) found.add(a.getHostAddress());
                 }
             }
         } catch (java.net.SocketException ignored) {
@@ -142,7 +142,7 @@ final class VpnOptions {
         toggle(a, R.id.opt_lan, "lan", true, "Bypass LAN\n" + a.getString(R.string.lan_help));
         boolean share = prefs(a).getBoolean("share", false);
         toggle(a, R.id.opt_share, "share", false, a.getString(R.string.share_vpn)
-                + (share ? "\nProxy: " + addresses() + "\nUser: zyro · Pass: " + password(a) : ""));
+                + (share ? "\nIP: " + addresses() + "\nPort: " + PORT + "\nUser: zyro · Pass: " + password(a) : ""));
         apps.setOnClickListener(v -> chooseApps(a));
         system.setOnClickListener(v -> {
             try {

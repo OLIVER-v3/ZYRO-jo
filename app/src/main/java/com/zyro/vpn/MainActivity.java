@@ -61,6 +61,12 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) VpnOptions.bind(this);   // the hotspot may have been turned on meanwhile
+    }
+
+    @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(Store.localized(base));
     }
