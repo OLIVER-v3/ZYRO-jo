@@ -8,6 +8,18 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.provider.Settings;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Switch;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.Collections;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,7 +32,8 @@ import java.util.TreeMap;
 
 /** VPN rows on the settings page: DNS, apps that skip the VPN, system VPN settings. */
 final class VpnOptions {
-    private static final String[] NAMES = {"Cloudflare", "Google", "AdGuard"};
+    private static final int PORT = 10809;
+    private static final String[] NAMES = {"Cloudflare", "Google", "AdGuard", "Custom"};
     private static final String[][] SERVERS = {
             {"1.1.1.1", "1.0.0.1"}, {"8.8.8.8", "8.8.4.4"}, {"94.140.14.14", "94.140.15.15"}};
 
@@ -29,7 +42,81 @@ final class VpnOptions {
     }
 
     static String[] dns(Context c) {
-        return SERVERS[prefs(c).getInt("dns", 0)];
+        int i = prefs(c).getInt("dns", 0);
+        if (i < SERVERS.length) return SERVERS[i];
+        return new String[]{prefs(c).getString("dns1", "8.8.8.8"), prefs(c).getString("dns2", "8.8.4.4")};
+    }
+
+    /** Adds the LAN and hotspot choices to the Xray config. */
+    static String apply(Context c, String config) throws JSONException {
+        JSONObject root = new JSONObject(config);
+        JSONObject routing = root.optJSONObject("routing");
+        if (!prefs(c).getBoolean("lan", true) && routing != null && routing.optJSONArray("rules") != null) {
+            JSONArray rules = routing.getJSONArray("rules");
+            for (int i = rules.length() - 1; i >= 0; i--) {
+                JSONObject r = rules.getJSONObject(i);
+                if ("direct".equals(r.optString("outboundTag"))
+                        && String.valueOf(r.optJSONArray("ip")).contains("192.168.")) rules.remove(i);
+            }
+        }
+        if (prefs(c).getBoolean("share", false)) {
+            // A password keeps strangers on the network from using the proxy.
+            JSONObject account = new JSONObject().put("user", "zyro").put("pass", password(c));
+            root.getJSONArray("inbounds").put(new JSONObject()
+                    .put("tag", "share").put("listen", "0.0.0.0").put("port", PORT).put("protocol", "http")
+                    .put("settings", new JSONObject().put("accounts", new JSONArray().put(account))));
+        }
+        return root.toString();
+    }
+
+    private static String password(Context c) {
+        String p = prefs(c).getString("share_pass", null);
+        if (p == null) {
+            p = String.valueOf(10000000 + new java.security.SecureRandom().nextInt(90000000));
+            prefs(c).edit().putString("share_pass", p).apply();
+        }
+        return p;
+    }
+
+    /** This phone's addresses on Wi-Fi or hotspot. */
+    private static String addresses() {
+        List<String> found = new ArrayList<>();
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!n.getName().matches("(ap|swlan|wlan|softap).*")) continue;
+                for (InetAddress a : Collections.list(n.getInetAddresses())) {
+                    if (a instanceof Inet4Address) found.add(a.getHostAddress() + ":" + PORT);
+                }
+            }
+        } catch (java.net.SocketException ignored) {
+            // shown as "-"
+        }
+        return found.isEmpty() ? "-" : String.join(", ", found);
+    }
+
+    private static void customDns(Activity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        String[] now = {prefs(a).getString("dns1", "8.8.8.8"), prefs(a).getString("dns2", "8.8.4.4")};
+        EditText[] input = new EditText[2];
+        for (int i = 0; i < 2; i++) {
+            input[i] = new EditText(a);
+            input[i].setSingleLine();
+            input[i].setText(now[i]);
+            box.addView(input[i]);
+        }
+        new AlertDialog.Builder(a).setTitle("Custom DNS").setView(box)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String one = input[0].getText().toString().trim(), two = input[1].getText().toString().trim();
+                    String ip = "((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)";
+                    if (!one.matches(ip) || !two.matches(ip)) {
+                        Toast.makeText(a, R.string.invalid, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    prefs(a).edit().putInt("dns", SERVERS.length).putString("dns1", one).putString("dns2", two).apply();
+                    saved(a);
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     static Set<String> bypass(Context c) {
@@ -44,10 +131,18 @@ final class VpnOptions {
         system.setText(R.string.system_vpn);
         dns.setOnClickListener(v -> new AlertDialog.Builder(a).setTitle("DNS")
                 .setSingleChoiceItems(NAMES, prefs(a).getInt("dns", 0), (d, i) -> {
-                    prefs(a).edit().putInt("dns", i).apply();
                     d.dismiss();
+                    if (i == SERVERS.length) {
+                        customDns(a);
+                        return;
+                    }
+                    prefs(a).edit().putInt("dns", i).apply();
                     saved(a);
                 }).show());
+        toggle(a, R.id.opt_lan, "lan", true, "Bypass LAN\n" + a.getString(R.string.lan_help));
+        boolean share = prefs(a).getBoolean("share", false);
+        toggle(a, R.id.opt_share, "share", false, a.getString(R.string.share_vpn)
+                + (share ? "\nProxy: " + addresses() + "\nUser: zyro · Pass: " + password(a) : ""));
         apps.setOnClickListener(v -> chooseApps(a));
         system.setOnClickListener(v -> {
             try {
@@ -55,6 +150,17 @@ final class VpnOptions {
             } catch (android.content.ActivityNotFoundException e) {
                 a.startActivity(new Intent(Settings.ACTION_SETTINGS));
             }
+        });
+    }
+
+    private static void toggle(Activity a, int id, String key, boolean initial, String text) {
+        Switch s = a.findViewById(id);
+        s.setText(text);
+        s.setOnCheckedChangeListener(null);
+        s.setChecked(prefs(a).getBoolean(key, initial));
+        s.setOnCheckedChangeListener((view, on) -> {
+            prefs(a).edit().putBoolean(key, on).apply();
+            saved(a);
         });
     }
 

@@ -101,7 +101,7 @@ public class ZyroVpnService extends VpnService implements CoreCallbackHandler {
             if (tun == null) throw new IllegalStateException("VPN permission missing");
 
             core = Libv2ray.newCoreController(this);
-            core.startLoop(config, tun.getFd());
+            core.startLoop(VpnOptions.apply(this, config), tun.getFd());
             if (!core.getIsRunning()) throw new IllegalStateException("Xray did not start");
 
             activeId = p.id;

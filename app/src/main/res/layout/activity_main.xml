@@ -116,6 +116,12 @@
             <TextView android:id="@+id/opt_dns" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="0dp" android:padding="16dp" android:textColor="@color/text"
                 android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
+            <Switch android:id="@+id/opt_lan" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:padding="16dp" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" />
+            <Switch android:id="@+id/opt_share" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:padding="16dp" android:textColor="@color/text"
+                android:background="@drawable/bg_chip" />
             <TextView android:id="@+id/opt_apps" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" android:padding="16dp" android:textColor="@color/text"
                 android:background="@drawable/bg_chip" android:clickable="true" android:focusable="true" />
